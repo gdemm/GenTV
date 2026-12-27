@@ -42,10 +42,10 @@ android {
         minSdk 17
         multiDexEnabled true
         targetSdk 34
-        versionCode 59
-        versionName '3.7.37'
+        versionCode 60
+        versionName '3.7.38'
         ndk {
-            abiFilters 'armeabi-v7a', 'arm64-v8a'
+            abiFilters 'arm64-v8a'
         }
         testInstrumentationRunner nativeRoutesTest ? 'com.gentv.tv.NativeRoutesIntegration' : 'com.gentv.tv.DesktopIntegration'
         buildConfigField 'boolean', 'CHILD_TIMER_TEST_MODE', 'false'
@@ -67,7 +67,13 @@ android {
             }
         }
         production {
-            if (!releaseSecrets.isEmpty()) {
+            if (System.getenv('GENTV_KEYSTORE')) {
+                storeFile file(System.getenv('GENTV_KEYSTORE'))
+                storeType 'PKCS12'
+                storePassword System.getenv('GENTV_KEYSTORE_PASS')
+                keyAlias System.getenv('GENTV_KEY_ALIAS') ?: 'gentv'
+                keyPassword System.getenv('GENTV_KEYSTORE_PASS')
+            } else if (!releaseSecrets.isEmpty()) {
                 storeFile rootProject.file('../phone/keys/' + releaseSecrets.getProperty('storeFile'))
                 storePassword releaseSecrets.getProperty('storePassword')
                 keyAlias releaseSecrets.getProperty('keyAlias')
@@ -86,6 +92,9 @@ android {
     }
 
     packagingOptions {
+        jniLibs {
+            useLegacyPackaging = false
+        }
         resources {
             // Kotlin metadata pulled in by AndroidX's dependencies. This launcher is plain Java and never reads it;
             // leaving it out saves about 14 KB of every install.
@@ -128,18 +137,21 @@ dependencies {
 
 // A release must never silently fall back to an Android debug certificate.
 gradle.taskGraph.whenReady { graph ->
-    if (graph.allTasks.any { it.name.toLowerCase().contains('release') && (it.name.startsWith('package') || it.name.startsWith('validateSigning')) } && releaseSecrets.isEmpty()) {
+    if (graph.allTasks.any { it.name.toLowerCase().contains('release') && (it.name.startsWith('package') || it.name.startsWith('validateSigning')) } && releaseSecrets.isEmpty() && !System.getenv('GENTV_KEYSTORE')) {
         throw new GradleException('Formal signing is missing: provision phone/keys/signing.properties securely.')
     }
 }
 
 tasks.register('releaseCertificateSha256') {
     doLast {
-        if (releaseSecrets.isEmpty()) throw new GradleException('Formal signing is missing')
-        def store = java.security.KeyStore.getInstance(java.security.KeyStore.getDefaultType())
-        def file = rootProject.file('../phone/keys/' + releaseSecrets.getProperty('storeFile'))
-        file.withInputStream { store.load(it, releaseSecrets.getProperty('storePassword').toCharArray()) }
-        def certificate = store.getCertificate(releaseSecrets.getProperty('keyAlias'))
+        def envStore = System.getenv('GENTV_KEYSTORE')
+        if (!envStore && releaseSecrets.isEmpty()) throw new GradleException('Formal signing is missing')
+        def store = java.security.KeyStore.getInstance(envStore ? 'PKCS12' : java.security.KeyStore.getDefaultType())
+        def file = envStore ? new File(envStore) : rootProject.file('../phone/keys/' + releaseSecrets.getProperty('storeFile'))
+        def storePass = envStore ? System.getenv('GENTV_KEYSTORE_PASS') : releaseSecrets.getProperty('storePassword')
+        def alias = envStore ? (System.getenv('GENTV_KEY_ALIAS') ?: 'gentv') : releaseSecrets.getProperty('keyAlias')
+        file.withInputStream { store.load(it, storePass.toCharArray()) }
+        def certificate = store.getCertificate(alias)
         if (certificate == null || certificate.subjectX500Principal.name.contains('Android Debug')) {
             throw new GradleException('A formal certificate is required')
         }
