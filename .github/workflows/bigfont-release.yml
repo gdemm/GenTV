@@ -1,0 +1,56 @@
+name: BigFont Release
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/bigfont-release.yml'
+      - 'launcher/**'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: bigfont-release
+  cancel-in-progress: false
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Decode signing key
+        env:
+          SIGN_KEY_B64: ${{ secrets.SIGN_KEY_B64 }}
+        run: |
+          echo "$SIGN_KEY_B64" | base64 -d > "$RUNNER_TEMP/gentv.p12"
+          chmod 600 "$RUNNER_TEMP/gentv.p12"
+      - name: Test and build compressed arm64 release
+        working-directory: launcher
+        env:
+          GENTV_KEYSTORE: ${{ runner.temp }}/gentv.p12
+          GENTV_KEYSTORE_PASS: ${{ secrets.SIGN_PASS }}
+          GENTV_KEY_ALIAS: gentv
+        run: ./gradlew --no-daemon :app:testDebugUnitTest :app:assembleRelease
+      - name: Inspect APK
+        run: |
+          APK=launcher/app/build/outputs/apk/release/app-release.apk
+          ls -l "$APK"
+          unzip -l "$APK" | sort -k1 -n | tail -20
+          unzip -l "$APK" | grep -E 'lib/[^/]+/' || echo "no native libs"
+          if unzip -l "$APK" | grep -E 'lib/(armeabi|x86)' ; then echo "non-arm64 libs found"; exit 1; fi
+          AAPT=$(ls "$ANDROID_HOME"/build-tools/*/aapt2 | sort -V | tail -1)
+          "$AAPT" dump badging "$APK" | head -5
+          APKSIGNER=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)
+          "$APKSIGNER" verify --verbose "$APK" | head -10
+          cp "$APK" GenTV-3.7.38-bigfont-arm64.apk
+          sha256sum GenTV-3.7.38-bigfont-arm64.apk
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create v3.7.38-bigfont GenTV-3.7.38-bigfont-arm64.apk \
+            --title "GenTV 3.7.38 大字体版" \
+            --notes "大字体 fork：整体界面/字体放大1.25倍。arm64-v8a，release R8+资源压缩。自有签名，覆盖不了原版，装前先卸载原版 GenTV。" \
+          || gh release upload v3.7.38-bigfont GenTV-3.7.38-bigfont-arm64.apk --clobber
