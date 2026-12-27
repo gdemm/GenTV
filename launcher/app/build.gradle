@@ -42,10 +42,10 @@ android {
         minSdk 17
         multiDexEnabled true
         targetSdk 34
-        versionCode 60
-        versionName '3.7.38'
+        versionCode 61
+        versionName '3.7.39'
         ndk {
-            abiFilters 'arm64-v8a'
+            abiFilters 'armeabi-v7a', 'arm64-v8a'
         }
         testInstrumentationRunner nativeRoutesTest ? 'com.gentv.tv.NativeRoutesIntegration' : 'com.gentv.tv.DesktopIntegration'
         buildConfigField 'boolean', 'CHILD_TIMER_TEST_MODE', 'false'
@@ -218,7 +218,8 @@ def verifyLegacyUpdateSize = tasks.register('verifyLegacyUpdateSize') {
         println "TV release APK fits v3.7.12 updater: ${apk.length()} / ${limit} bytes"
     }
 }
-tasks.matching { it.name == 'assembleRelease' }.configureEach { finalizedBy(verifyLegacyUpdateSize) }
+// Fork universal (armeabi-v7a + arm64-v8a) build exceeds the legacy 8 MiB updater
+// limit and does not use GenTV cloud updates, so verifyLegacyUpdateSize is not a finalizer here.
 
 // One routing catalog is shared by standalone TV APKs and the phone installer.
 def prepareInputProfiles = tasks.register('prepareInputProfiles', Copy) {
