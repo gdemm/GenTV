@@ -16,7 +16,7 @@ final class InputSignalDrawable extends Drawable {
 
     InputSignalDrawable(Context context, float density) {
         input = CompatApi.drawable(context, R.drawable.ic_input).mutate();
-        size = Math.round(18.2f * density);
+        size = Math.round(28f * density);
         animator.setDuration(1600);
         animator.setRepeatCount(ValueAnimator.INFINITE);
         animator.setInterpolator(new android.view.animation.LinearInterpolator());
