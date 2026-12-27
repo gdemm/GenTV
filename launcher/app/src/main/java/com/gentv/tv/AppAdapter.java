@@ -105,14 +105,15 @@ public class AppAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
 
     /**
      * Tile width for a grid of this inner width: the cell minus room for the focus zoom and the glass
-     * highlight, capped at the design size so 4 columns on a 1080p TV look exactly as before.
+     * highlight. No design-size cap (big-font fork): tiles grow to fill their column, so a dock with
+     * few columns spans the full width instead of leaving a blank area on the right.
      */
     static int tileWidthPx(int innerWidthPx, int columns, float density) {
         int design = Math.round(DESIGN_W_DP * density);
         if (innerWidthPx <= 0 || columns <= 0) return design;
         int cell = innerWidthPx / columns;
         int fit = (int) ((cell - 12 * density) / FOCUS_SCALE);
-        return Math.max(Math.round(80 * density), Math.min(design, fit));
+        return Math.max(Math.round(80 * density), fit);
     }
 
     /** The tile's height for its column's banner width: 16:9-ish for a banner, the side of a square or circle. */
@@ -618,8 +619,8 @@ public class AppAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
             FrameLayout.LayoutParams iconLp = (FrameLayout.LayoutParams) icon.getLayoutParams();
             iconLp.width = iconLp.height = Math.round(h * (TileStyle.shape() == TileStyle.CIRCLE ? 0.58f : 0.66f));
             icon.setLayoutParams(iconLp);
-        } else if (h < Math.round(DESIGN_H_DP * density)) {
-            // Preserve the square icon's proportion when the 16:9 card shrinks.
+        } else if (h != Math.round(DESIGN_H_DP * density)) {
+            // Preserve the square icon's proportion when the 16:9 card shrinks or grows to fill its column.
             View icon = v.findViewById(R.id.icon);
             FrameLayout.LayoutParams iconLp = (FrameLayout.LayoutParams) icon.getLayoutParams();
             float scale = (float) h / (DESIGN_H_DP * density);
