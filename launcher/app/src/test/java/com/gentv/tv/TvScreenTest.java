@@ -8,8 +8,8 @@ public class TvScreenTest {
         for (int[] size : new int[][]{{1280, 720}, {1920, 1080}, {2560, 1440}, {3840, 2160}}) {
             assertTrue(TvScreen.baseOnWidth(size[0], size[1]));
             float density = size[0] / (float) TvScreen.DESIGN_WIDTH;
-            assertEquals(720f, size[1] / density, 0.01f);
-            assertEquals(428f / 1280f, 428f * density / size[0], 0.0001f);
+            assertEquals((float) TvScreen.DESIGN_HEIGHT, size[1] / density, 0.01f);
+            assertEquals(428f / TvScreen.DESIGN_WIDTH, 428f * density / size[0], 0.0001f);
         }
     }
 
