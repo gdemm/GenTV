@@ -9,9 +9,10 @@ import me.jessyan.autosize.onAdaptListener;
 
 /** One app-local scale for XML, programmatic views, text and dialogs on TV displays. */
 final class TvScreen {
-    // Matches the existing 1080p / 240 dpi design, rather than a phone's 360dp canvas.
-    static final int DESIGN_WIDTH = 1280;
-    static final int DESIGN_HEIGHT = 720;
+    // Big-font fork: a 1024x576 logical canvas scales text and controls 1.25x
+    // versus the upstream 1280x720 design, keeping every proportion intact.
+    static final int DESIGN_WIDTH = 1024;
+    static final int DESIGN_HEIGHT = 576;
 
     private TvScreen() { }
 
