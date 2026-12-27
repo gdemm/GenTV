@@ -960,15 +960,15 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             brandPosition.bottomMargin=Math.round(6*density);
             brandPosition.rightMargin=Math.round(-4*density);
             header.addView(greeting,brandPosition);
-            greeting.setVisibility(View.VISIBLE);
+            greeting.setVisibility(View.GONE); // big-font fork: no GenTV wordmark/triangle at top right
             RelativeLayout.LayoutParams controlsPosition=(RelativeLayout.LayoutParams)findViewById(R.id.topButtons).getLayoutParams();
             controlsPosition.removeRule(RelativeLayout.ALIGN_BOTTOM);
             controlsPosition.removeRule(RelativeLayout.ALIGN_TOP);
             controlsPosition.removeRule(RelativeLayout.ALIGN_PARENT_END);
-            controlsPosition.addRule(RelativeLayout.START_OF,R.id.greeting);
+            controlsPosition.addRule(RelativeLayout.ALIGN_PARENT_END);
             controlsPosition.addRule(RelativeLayout.ALIGN_BOTTOM,R.id.greeting);
             controlsPosition.topMargin=0;
-            controlsPosition.setMarginEnd(Math.round(16*density));
+            controlsPosition.setMarginEnd(0);
             findViewById(R.id.topButtons).setLayoutParams(controlsPosition);
             inputSignal = new InputSignalDrawable(this, density);
             ((TextView)btnInputs).setCompoundDrawablesRelativeWithIntrinsicBounds(inputSignal,null,null,null);
@@ -978,7 +978,9 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
                 CompatApi.disableDefaultFocusHighlight(button);
                 button.setBackgroundResource(R.drawable.header_icon_bg);
                 CompatApi.compoundTint(button, ColorStateList.valueOf(Color.WHITE));
-                int iconPadding = Math.round((42 - 18.2f) * density / 2);
+                int iconPadding = Math.round((56 - 28f) * density / 2);
+                button.getLayoutParams().width = Math.round(56 * density);
+                button.getLayoutParams().height = Math.round(56 * density);
                 button.setPaddingRelative(iconPadding,0,iconPadding,0);
             }
             ((TextView)btnSettings).setCompoundDrawablesRelativeWithIntrinsicBounds(R.drawable.ic_controls,0,0,0);
@@ -4410,7 +4412,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         }
         String festiveGreeting = festive ? festival.greetingText(getResources()) : "";
         // An explicitly configured name takes precedence over compact header branding.
-        headerLogoShown = getResources().getBoolean(R.bool.compact_header_icons) && greetingName.isEmpty();
+        headerLogoShown = false; // big-font fork: GenTV logo removed
         if (headerLogoShown) {
             greeting.setAllCaps(false);
             // The logo image (mark and wordmark, white at about 64% opacity) sits quietly over any wallpaper.
@@ -4663,7 +4665,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
 
     private void alignCompactHeaderIcons() {
         View row=findViewById(R.id.topButtons);
-        if(row.getHeight()==0) return;
+        if(row.getHeight()==0 || greeting.getVisibility()!=View.VISIBLE) return;
         float inkBottom;
         if (headerLogoShown && greeting.getLayout() != null) {
             // ALIGN_BOTTOM puts the image's bottom on the line's bottom.
@@ -4674,7 +4676,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             greeting.getPaint().getTextBounds("GenTV",0,5,ink);
             inkBottom=greeting.getBaseline()+ink.bottom;
         }
-        float glyphBottomFromCenter=(24.5f/28f-0.5f)*Math.round(18.2f*density);
+        float glyphBottomFromCenter=(24.5f/28f-0.5f)*Math.round(28f*density);
         // Move the fixed-size row, never its children's padding: negative padding feeds back
         // into TextView measurement and makes the focused background oscillate.
         int margin=Math.round(greeting.getHeight()-inkBottom-row.getHeight()/2f+glyphBottomFromCenter);
